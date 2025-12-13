@@ -1,0 +1,71 @@
+# Archivo: .github/workflows/ci.yml
+
+name: Node.js CI/CD Pipeline Basico
+
+# El pipeline se ejecuta automáticamente en cada push (al repositorio) [cite: 40]
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # ======================================================================
+  # 1. INSTALACIÓN DE DEPENDENCIAS [cite: 32]
+  # ======================================================================
+  install_dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - [cite_start]name: Checkout del código [cite: 30]
+        uses: actions/checkout@v4
+        
+      - name: Configurar Node.js y caché
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          
+      - name: Instalación de dependencias (npm install)
+        run: npm install
+
+  # ======================================================================
+  # 2. EJECUCIÓN DE PRUEBAS [cite: 34]
+  # ======================================================================
+  run_tests:
+    needs: install_dependencies # Depende de que la instalación haya terminado
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del código (Necesario para acceder a los archivos)
+        uses: actions/checkout@v4
+        
+      - name: Restaurar dependencias e Instalar
+        run: npm install # Las dependencias ya están en caché si se usó actions/setup-node en la etapa anterior.
+
+      - name: Ejecutar pruebas automatizadas (npm run test)
+        run: npm run test
+
+  # ======================================================================
+  # 3. CONSTRUCCIÓN DEL ARTEFACTO [cite: 36]
+  # ======================================================================
+  build_artifact:
+    needs: run_tests # Depende de que las pruebas unitarias hayan pasado
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Restaurar dependencias e Instalar
+        run: npm install
+
+      - name: Construcción del artefacto (npm run build)
+        run: npm run build
+        
+  # ======================================================================
+  # 4. SIMULACIÓN DE DESPLIEGUE [cite: 38]
+  # ======================================================================
+  simulate_deploy:
+    needs: build_artifact # Solo se despliega si la construcción fue exitosa
+    runs-on: ubuntu-latest
+    steps:
+      - [cite_start]name: Simulación de despliegue [cite: 38]
+        run: echo "🚀 Deploy realizado en el entorno de producción." #
